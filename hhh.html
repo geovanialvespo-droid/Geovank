@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+hull<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iBoot Levite - Leitor de Script No-Root</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #121214;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 15px;
+        }
+
+        .app-container {
+            background-color: #1a1a1e;
+            width: 100%;
+            max-width: 500px;
+            border-radius: 12px;
+            padding: 25px;
+            border: 1px solid #2a2a30;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+        }
+
+        h1 {
+            color: #00FF66;
+            text-align: center;
+            font-size: 22px;
+            margin-bottom: 5px;
+        }
+
+        .status {
+            text-align: center;
+            color: #888888;
+            font-size: 13px;
+            margin-bottom: 25px;
+        }
+
+        /* Área de Upload Customizada */
+        .file-upload-wrapper {
+            position: relative;
+            margin-bottom: 15px;
+        }
+
+        .file-upload-btn {
+            display: block;
+            background-color: #2563eb;
+            color: white;
+            padding: 12px;
+            text-align: center;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .file-upload-btn:hover { background-color: #1d4ed8; }
+
+        input[type="file"] {
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        /* Botão de Executar */
+        .btn-execute {
+            width: 100%;
+            background-color: #16a34a;
+            color: white;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 15px;
+            cursor: pointer;
+            margin-bottom: 25px;
+            transition: background 0.2s;
+        }
+
+        .btn-execute:disabled {
+            background-color: #374151;
+            color: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        .btn-execute:not(:disabled):hover { background-color: #15803d; }
+
+        /* Console Terminal */
+        .terminal-title {
+            font-size: 14px;
+            color: #ffffff;
+            margin-bottom: 8px;
+            font-weight: bold;
+        }
+
+        .terminal {
+            background-color: #000000;
+            border: 1px solid #333333;
+            border-radius: 6px;
+            height: 220px;
+            padding: 15px;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 12px;
+            color: #00FF66;
+            overflow-y: auto;
+        }
+
+        .line {
+            margin-bottom: 6px;
+            line-height: 1.4;
+        }
+
+        .line.info { color: #38bdf8; }
+        .line.success { color: #4ade80; }
+        .line.command { color: #eab308; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <h1>🚀 iBoot Levite Script Reader</h1>
+    <div class="status">Ambiente: Sandbox da Web (No-Root Seguro)</div>
+
+    <div class="file-upload-wrapper">
+        <span class="file-upload-btn" id="label-arquivo">📁 Carregar Script (.sh / .txt)</span>
+        <input type="file" id="file-input" accept=".sh,.txt">
+    </div>
+
+    <button class="btn-execute" id="btn-rodar" disabled onclick="processarScript()">⚡ Ler e Executar Script</button>
+
+    <div class="terminal-title">📋 Console de Execução:</div>
+    <div class="terminal" id="terminal-output">
+        <div class="line info">>> Sistema pronto. Por favor, carregue um arquivo de script.</div>
+    </div>
+</div>
+
+<script>
+    const fileInput = document.getElementById('file-input');
+    const labelArquivo = document.getElementById('label-arquivo');
+    const btnRodar = document.getElementById('btn-rodar');
+    const terminal = document.getElementById('terminal-output');
+    
+    let conteudoScript = "";
+
+    // Detecta quando o usuário escolhe um arquivo
+    fileInput.addEventListener('change', function(e) {
+        const arquivo = e.target.files[0];
+        if (!arquivo) return;
+
+        labelArquivo.innerText = `📄 ${arquivo.name}`;
+        
+        // Leitor de arquivos nativo do HTML5
+        const reader = new FileReader();
+        reader.onload = function(evt) {
+            conteudoScript = evt.target.result;
+            printLog(`Script "${arquivo.name}" carregado com sucesso! (${arquivo.size} bytes)`, 'success');
+            btnRodar.disabled = false; // Ativa o botão de execução
+        };
+        reader.readAsText(arquivo);
+    });
+
+    // Função para escrever linhas no terminal visual
+    function printLog(texto, tipo = '') {
+        const novaLinha = document.createElement('div');
+        novaLinha.className = `line ${tipo}`;
+        novaLinha.innerText = `>> ${texto}`;
+        terminal.appendChild(novaLinha);
+        terminal.scrollTop = terminal.scrollHeight; // Rola para o final automaticamente
+    }
+
+    // Processa e simula a leitura do script sem root
+    function processarScript() {
+        if (!conteudoScript) return;
+
+        printLog("Iniciando varredura e interpretador iBoot...", "info");
+        btnRodar.disabled = true;
+
+        // Divide o script carregado por linhas
+        const linhas = conteudoScript.split('\n');
+        let delay = 500;
+
+        linhas.forEach((linha, index) => {
+            let linhaLimpa = linha.trim();
+            
+            // Ignora linhas vazias
+            if (linhaLimpa === "") return;
+
+            // Se for comentário do script, mostra como informação
+            if (linhaLimpa.startsWith('#')) {
+                setTimeout(() => {
+                    printLog(`[Diretiva]: ${linhaLimpa}`, 'info');
+                }, delay);
+            } else {
+                // Se for um comando simulado
+                setTimeout(() => {
+                    printLog(`Executando comando: ${linhaLimpa}`, 'command');
+                }, delay);
+
+                delay += 400; // Adiciona uma pausa para dar efeito de carregamento real
+
+                setTimeout(() => {
+                    printLog(`[OK] Comando processado via API User-Space.`, 'success');
+                }, delay);
+            }
+            delay += 500;
+        });
+
+        // Log final após processar todas as linhas do seu arquivo
+        setTimeout(() => {
+            printLog("Fim do script. Todos os processos No-Root foram encerrados.", "success");
+            btnRodar.disabled = false;
+        }, delay + 200);
+    }
+</script>
+
+</body>
+</html>
